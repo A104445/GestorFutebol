@@ -1,8 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap');
+
 // app global css
 // Classes Utilitárias Globais Customizadas
 .border-radius-12 {
-    border-radius: 12px !important;
-  }
+  border-radius: 12px !important;
+}
 
 /* --- ZOOM OUT GLOBAL PARA TELEMÓVEIS --- */
 
@@ -27,14 +29,20 @@
 
 body {
   background-color: #f0fdf4 !important;
+  font-family: 'Roboto', sans-serif !important;
+}
+
+.font-fut {
+  font-family: 'Roboto', sans-serif !important;
+  font-weight: 800;
 }
 
 /* --- CABEÇALHOS DE PÁGINA (DARK PREMIUM) --- */
 .page-header-premium {
   border-radius: 16px;
   color: white;
-  border: 1px solid rgba(255,255,255,0.08);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
   position: relative;
   overflow: hidden;
 }
@@ -52,7 +60,7 @@ body {
   align-items: center;
   justify-content: center;
   background: white; /* Caixa branca no fundo escuro dá um contraste incrível */
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .modal-safe-footer {

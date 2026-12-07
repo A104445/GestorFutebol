@@ -796,7 +796,11 @@ function getShortPosition(p) {
 </script>
 
 <style scoped>
-.font-fut { font-family: 'Impact', 'Arial Black', sans-serif; letter-spacing: -1px; }
+.font-fut {
+  font-family: 'Roboto', sans-serif;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
 
 /* A camada de FORA (Onde a borda escura tem de estar) */
 .fut-card {

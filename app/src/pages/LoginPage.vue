@@ -317,7 +317,8 @@ function redirectUser() {
 
 <style scoped>
 .font-fut {
-  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-family: 'Roboto', sans-serif;
+  font-weight: 800;
   letter-spacing: -0.5px;
 }
 .page-bg {
