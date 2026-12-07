@@ -206,7 +206,7 @@ export default {
             startersLabel: 'Titulares',
             priceLabel: 'Preço (€)',
             teamAName: 'Nome Equipa A',
-            teamBName: 'Equipa B',
+            teamBName: 'Nome Equipa B',
             singleTeamName: 'Nome da Equipa',
             applyFuture: 'Aplicar preço, lotação e local a todos os jogos abertos seguintes',
             btnSaveEdit: 'Guardar Alterações',
@@ -579,7 +579,8 @@ export default {
         headerTitle: 'Tesouraria',
         tabs: {
           resumo: 'Jogos',
-          mensalidades: 'Mensalidades'
+          mensalidades: 'Mensalidades',
+          balanco: 'Balanço'
         },
         loading: 'A carregar finanças...',
         matches: {
@@ -600,6 +601,29 @@ export default {
           alreadyPaidTitle: 'Já Pagou',
           noPaymentsThisMonth: 'Nenhum pagamento registado este mês.'
         },
+        balance: {
+          btnExtraRecord: 'Registo Extra',
+          globalBalance: 'Balanço Global',
+          allTime: 'Desde sempre',
+          netBalanceLabel: 'SALDO',
+          incomeLabel: 'Ganhos',
+          expenseLabel: 'Gastos',
+          logsTitle: 'Registos Financeiros',
+          noLogs: 'Não existem movimentos registados neste período.',
+          matchLogDesc: 'Jogo • {location} • ({date})',
+          monthlyLogDesc: 'Mensalidade {month}/{year} ({games} jogos)',
+          monthlyPlayerFallback: 'Mensalista',
+          extraIncomeDesc: 'Ganho extra',
+          extraExpenseDesc: 'Gasto extra',
+          now: 'Agora',
+          modalExtraTitle: 'Novo Registo Extra',
+          optIncome: 'Ganho (+)',
+          optExpense: 'Gasto (-)',
+          inputDescLabel: 'Descrição (ex: Aluguer Campo, Bolas, Patrocínio)',
+          inputAmountLabel: 'Valor',
+          btnCancel: 'Cancelar',
+          btnSave: 'Guardar'
+        },
         configModal: {
           title: 'Modo de Pagamento (Titulares)',
           noStartersDef: 'Ainda não definiste quem são os Titulares Fixos nas Definições do Clube.',
@@ -619,7 +643,10 @@ export default {
           errSupabase: 'Erro Supabase: ',
           configSavedMonth: 'Configuração guardada para este mês!',
           paymentRegistered: 'Pagamento registado!',
-          matchLiquidated: 'Jogo totalmente liquidado!'
+          matchLiquidated: 'Jogo totalmente liquidado!',
+          warnFillExtra: 'Preenche a descrição e um valor válido.',
+          errSaveExtra: 'Erro ao guardar: ',
+          extraSaved: 'Registo extra guardado!'
         }
       },
       stats: {

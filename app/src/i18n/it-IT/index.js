@@ -205,7 +205,7 @@ export default {
         startersLabel: 'Titolari',
         priceLabel: 'Prezzo (€)',
         teamAName: 'Nome Squadra A',
-        teamBName: 'Squadra B',
+        teamBName: 'Nome Squadra B',
         singleTeamName: 'Nome della Squadra',
         applyFuture: 'Applica prezzo, posti e luogo alle prossime partite aperte',
         btnSaveEdit: 'Salva Modifiche',
@@ -573,7 +573,8 @@ export default {
       headerTitle: 'Tesoreria',
       tabs: {
         resumo: 'Partite',
-        mensalidades: 'Quote Mensili'
+        mensalidades: 'Quote Mensili',
+        balanco: 'Bilancio'
       },
       loading: 'Caricamento finanze...',
       matches: {
@@ -594,6 +595,29 @@ export default {
         alreadyPaidTitle: 'Già Pagato',
         noPaymentsThisMonth: 'Nessun pagamento registrato questo mese.'
       },
+      balance: {
+        btnExtraRecord: 'Voce Extra',
+        globalBalance: 'Bilancio Globale',
+        allTime: 'Da sempre',
+        netBalanceLabel: 'SALDO',
+        incomeLabel: 'Entrate',
+        expenseLabel: 'Uscite',
+        logsTitle: 'Movimenti Finanziari',
+        noLogs: 'Nessun movimento registrato in questo periodo.',
+        matchLogDesc: 'Partita • {location} • ({date})',
+        monthlyLogDesc: 'Quota {month}/{year} ({games} partite)',
+        monthlyPlayerFallback: 'Mensile',
+        extraIncomeDesc: 'Entrata extra',
+        extraExpenseDesc: 'Uscita extra',
+        now: 'Ora',
+        modalExtraTitle: 'Nuova Voce Extra',
+        optIncome: 'Entrata (+)',
+        optExpense: 'Uscita (-)',
+        inputDescLabel: 'Descrizione (es: Affitto Campo, Palloni, Sponsor)',
+        inputAmountLabel: 'Importo',
+        btnCancel: 'Annulla',
+        btnSave: 'Salva'
+      },
       configModal: {
         title: 'Modalità di Pagamento (Titolari)',
         noStartersDef: 'Non hai ancora definito i Titolari Fissi nelle Impostazioni del Club.',
@@ -613,7 +637,10 @@ export default {
         errSupabase: 'Errore Supabase: ',
         configSavedMonth: 'Configurazione salvata per questo mese!',
         paymentRegistered: 'Pagamento registrato!',
-        matchLiquidated: 'Partita completamente saldata!'
+        matchLiquidated: 'Partita completamente saldata!',
+        warnFillExtra: 'Inserisci una descrizione e un importo valido.',
+        errSaveExtra: 'Errore durante il salvataggio: ',
+        extraSaved: 'Voce extra salvata!'
       }
     },
     stats: {

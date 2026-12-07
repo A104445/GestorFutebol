@@ -205,7 +205,7 @@ export default {
         startersLabel: 'Startelf',
         priceLabel: 'Preis (€)',
         teamAName: 'Name Team A',
-        teamBName: 'Team B',
+        teamBName: 'Name Team B',
         singleTeamName: 'Teamname',
         applyFuture: 'Preis, Kapazität und Ort auf zukünftige offene Spiele anwenden',
         btnSaveEdit: 'Änderungen Speichern',
@@ -573,7 +573,8 @@ export default {
       headerTitle: 'Kasse',
       tabs: {
         resumo: 'Spiele',
-        mensalidades: 'Monatliche Gebühren'
+        mensalidades: 'Monatliche Gebühren',
+        balanco: 'Bilanz'
       },
       loading: 'Lade Finanzen...',
       matches: {
@@ -594,6 +595,29 @@ export default {
         alreadyPaidTitle: 'Bereits Bezahlt',
         noPaymentsThisMonth: 'Keine Zahlungen in diesem Monat registriert.'
       },
+      balance: {
+        btnExtraRecord: 'Extra-Eintrag',
+        globalBalance: 'Gesamtbilanz',
+        allTime: 'Gesamter Zeitraum',
+        netBalanceLabel: 'SALDO',
+        incomeLabel: 'Einnahmen',
+        expenseLabel: 'Ausgaben',
+        logsTitle: 'Finanzbewegungen',
+        noLogs: 'In diesem Zeitraum wurden keine Bewegungen registriert.',
+        matchLogDesc: 'Spiel • {location} • ({date})',
+        monthlyLogDesc: 'Monatsbeitrag {month}/{year} ({games} Spiele)',
+        monthlyPlayerFallback: 'Monatszahler',
+        extraIncomeDesc: 'Extra-Einnahme',
+        extraExpenseDesc: 'Extra-Ausgabe',
+        now: 'Jetzt',
+        modalExtraTitle: 'Neuer Extra-Eintrag',
+        optIncome: 'Einnahme (+)',
+        optExpense: 'Ausgabe (-)',
+        inputDescLabel: 'Beschreibung (z.B. Platzmiete, Bälle, Sponsor)',
+        inputAmountLabel: 'Betrag',
+        btnCancel: 'Abbrechen',
+        btnSave: 'Speichern'
+      },
       configModal: {
         title: 'Zahlungsmodus (Startelf)',
         noStartersDef: 'Du hast die feste Startelf in den Club-Einstellungen noch nicht definiert.',
@@ -613,7 +637,10 @@ export default {
         errSupabase: 'Supabase Fehler: ',
         configSavedMonth: 'Konfiguration für diesen Monat gespeichert!',
         paymentRegistered: 'Zahlung registriert!',
-        matchLiquidated: 'Spiel vollständig abgerechnet!'
+        matchLiquidated: 'Spiel vollständig abgerechnet!',
+        warnFillExtra: 'Bitte gib eine Beschreibung und einen gültigen Betrag ein.',
+        errSaveExtra: 'Fehler beim Speichern: ',
+        extraSaved: 'Extra-Eintrag gespeichert!'
       }
     },
     stats: {

@@ -205,7 +205,7 @@ export default {
             startersLabel: 'Starters',
             priceLabel: 'Price (€)',
             teamAName: 'Team A Name',
-            teamBName: 'Team B',
+            teamBName: 'Team B Name',
             singleTeamName: 'Team Name',
             applyFuture: 'Apply price, capacity, and location to all future open matches',
             btnSaveEdit: 'Save Changes',
@@ -578,7 +578,8 @@ export default {
         headerTitle: 'Treasury',
         tabs: {
           resumo: 'Matches',
-          mensalidades: 'Monthly Fees'
+          mensalidades: 'Monthly Fees',
+          balanco: 'Balance'
         },
         loading: 'Loading finances...',
         matches: {
@@ -599,6 +600,29 @@ export default {
           alreadyPaidTitle: 'Already Paid',
           noPaymentsThisMonth: 'No payments registered this month.'
         },
+        balance: {
+          btnExtraRecord: 'Extra Record',
+          globalBalance: 'Global Balance',
+          allTime: 'All time',
+          netBalanceLabel: 'BALANCE',
+          incomeLabel: 'Income',
+          expenseLabel: 'Expenses',
+          logsTitle: 'Financial Records',
+          noLogs: 'No movements recorded in this period.',
+          matchLogDesc: 'Match • {location} • ({date})',
+          monthlyLogDesc: 'Monthly Fee {month}/{year} ({games} matches)',
+          monthlyPlayerFallback: 'Monthly Payer',
+          extraIncomeDesc: 'Extra income',
+          extraExpenseDesc: 'Extra expense',
+          now: 'Now',
+          modalExtraTitle: 'New Extra Record',
+          optIncome: 'Income (+)',
+          optExpense: 'Expense (-)',
+          inputDescLabel: 'Description (e.g. Pitch Rental, Balls, Sponsorship)',
+          inputAmountLabel: 'Amount',
+          btnCancel: 'Cancel',
+          btnSave: 'Save'
+        },
         configModal: {
           title: 'Payment Mode (Starters)',
           noStartersDef: 'You have not defined the Fixed Starters in the Club Settings yet.',
@@ -618,7 +642,10 @@ export default {
           errSupabase: 'Supabase Error: ',
           configSavedMonth: 'Configuration saved for this month!',
           paymentRegistered: 'Payment registered!',
-          matchLiquidated: 'Match fully liquidated!'
+          matchLiquidated: 'Match fully liquidated!',
+          warnFillExtra: 'Please fill in the description and a valid amount.',
+          errSaveExtra: 'Error saving: ',
+          extraSaved: 'Extra record saved!'
         }
       },
       stats: {

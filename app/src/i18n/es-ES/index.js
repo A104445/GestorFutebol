@@ -205,7 +205,7 @@ export default {
         startersLabel: 'Titulares',
         priceLabel: 'Precio (€)',
         teamAName: 'Nombre Equipo A',
-        teamBName: 'Equipo B',
+        teamBName: 'Nombre Equipo B',
         singleTeamName: 'Nombre del Equipo',
         applyFuture: 'Aplicar precio, aforo y lugar a los siguientes partidos abiertos',
         btnSaveEdit: 'Guardar Cambios',
@@ -573,7 +573,8 @@ export default {
       headerTitle: 'Tesorería',
       tabs: {
         resumo: 'Partidos',
-        mensalidades: 'Cuotas Mensuales'
+        mensalidades: 'Cuotas Mensuales',
+        balanco: 'Balance'
       },
       loading: 'Cargando finanzas...',
       matches: {
@@ -594,6 +595,29 @@ export default {
         alreadyPaidTitle: 'Ya Pagó',
         noPaymentsThisMonth: 'Ningún pago registrado este mes.'
       },
+      balance: {
+        btnExtraRecord: 'Registro Extra',
+        globalBalance: 'Balance Global',
+        allTime: 'Desde siempre',
+        netBalanceLabel: 'SALDO',
+        incomeLabel: 'Ingresos',
+        expenseLabel: 'Gastos',
+        logsTitle: 'Registros Financieros',
+        noLogs: 'No existen movimientos registrados en este período.',
+        matchLogDesc: 'Partido • {location} • ({date})',
+        monthlyLogDesc: 'Cuota {month}/{year} ({games} partidos)',
+        monthlyPlayerFallback: 'Mensual',
+        extraIncomeDesc: 'Ingreso extra',
+        extraExpenseDesc: 'Gasto extra',
+        now: 'Ahora',
+        modalExtraTitle: 'Nuevo Registro Extra',
+        optIncome: 'Ingreso (+)',
+        optExpense: 'Gasto (-)',
+        inputDescLabel: 'Descripción (ej: Alquiler Campo, Balones, Patrocinio)',
+        inputAmountLabel: 'Importe',
+        btnCancel: 'Cancelar',
+        btnSave: 'Guardar'
+      },
       configModal: {
         title: 'Modo de Pago (Titulares)',
         noStartersDef: 'Aún no has definido a los Titulares Fijos en los Ajustes del Club.',
@@ -613,7 +637,10 @@ export default {
         errSupabase: 'Error de Supabase: ',
         configSavedMonth: '¡Configuración guardada para este mes!',
         paymentRegistered: '¡Pago registrado!',
-        matchLiquidated: '¡Partido totalmente liquidado!'
+        matchLiquidated: '¡Partido totalmente liquidado!',
+        warnFillExtra: 'Rellena la descripción y un importe válido.',
+        errSaveExtra: 'Error al guardar: ',
+        extraSaved: '¡Registro extra guardado!'
       }
     },
     stats: {

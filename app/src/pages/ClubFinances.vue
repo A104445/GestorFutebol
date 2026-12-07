@@ -23,7 +23,7 @@
     >
       <q-tab name="resumo" icon="receipt_long" :label="t('finances.tabs.resumo')" class="text-weight-bold" />
       <q-tab name="mensalidades" icon="calendar_month" :label="t('finances.tabs.mensalidades')" class="text-weight-bold" />
-      <q-tab name="balanco" icon="balance" label="Balanço" class="text-weight-bold" />
+      <q-tab name="balanco" icon="balance" :label="t('finances.tabs.balanco')" class="text-weight-bold" />
     </q-tabs>
 
     <div v-if="loading" class="text-center q-pa-xl"><q-spinner-bars color="green-9" size="40px" /></div>
@@ -224,7 +224,7 @@
             dense
             color="green-9"
             icon="add"
-            label="Registo Extra"
+            :label="t('finances.balance.btnExtraRecord')"
             class="q-px-sm text-weight-bold"
             style="border-radius: 10px; height: 40px;"
             @click="openExtraDialog"
@@ -235,10 +235,10 @@
         <q-card flat class="match-card-light q-pa-md q-mb-md shadow-1">
           <div class="row items-center justify-between q-mb-sm">
             <div class="text-caption text-weight-bold text-grey-7 text-uppercase">
-              Balanço Global
+              {{ t('finances.balance.globalBalance') }}
             </div>
             <div class="text-caption text-weight-bold text-green-9">
-              Desde sempre
+              {{ t('finances.balance.allTime') }}
             </div>
           </div>
 
@@ -272,7 +272,9 @@
                 class="column items-center justify-center text-center"
                 style="position: absolute; inset: 0; pointer-events: none;"
               >
-                <div class="text-caption text-grey-6 text-weight-bold" style="font-size: 10px;">SALDO</div>
+                <div class="text-caption text-grey-6 text-weight-bold" style="font-size: 10px;">
+                  {{ t('finances.balance.netBalanceLabel') }}
+                </div>
                 <div
                   class="text-subtitle1 text-weight-bolder"
                   :class="donutStats.net >= 0 ? 'text-green-9' : 'text-negative'"
@@ -290,11 +292,11 @@
             <div class="row items-center justify-center q-gutter-x-md q-mt-xs">
               <div class="row items-center">
                 <span style="width: 10px; height: 10px; border-radius: 50%; background: #1b5e20; display: inline-block;" class="q-mr-xs"></span>
-                <span class="text-caption text-weight-bold text-dark">Ganhos: {{ donutStats.income.toFixed(2) }}€</span>
+                <span class="text-caption text-weight-bold text-dark">{{ t('finances.balance.incomeLabel') }}: {{ donutStats.income.toFixed(2) }}€</span>
               </div>
               <div class="row items-center">
                 <span style="width: 10px; height: 10px; border-radius: 50%; background: #c10015; display: inline-block;" class="q-mr-xs"></span>
-                <span class="text-caption text-weight-bold text-dark">Gastos: {{ donutStats.expense.toFixed(2) }}€</span>
+                <span class="text-caption text-weight-bold text-dark">{{ t('finances.balance.expenseLabel') }}: {{ donutStats.expense.toFixed(2) }}€</span>
               </div>
             </div>
           </div>
@@ -303,11 +305,11 @@
         <!-- LISTA DE REGISTOS FILTRADOS -->
         <div class="q-mb-md">
           <div class="text-caption text-weight-bold text-grey-7 text-uppercase q-mb-xs">
-            Registos Financeiros • {{ selectedBalanceLabel }} ({{ filteredPaymentLogs.length }})
+            {{ t('finances.balance.logsTitle') }} • {{ selectedBalanceLabel }} ({{ filteredPaymentLogs.length }})
           </div>
 
           <div v-if="filteredPaymentLogs.length === 0" class="match-card-light q-pa-md text-center text-caption text-grey-6">
-            Não existem movimentos registados neste período.
+            {{ t('finances.balance.noLogs') }}
           </div>
 
           <q-list v-else class="q-gutter-y-xs">
@@ -408,7 +410,7 @@
     <q-dialog v-model="extraDialog">
       <q-card style="width: 100%; max-width: 380px; border-radius: 16px;">
         <q-card-section class="row items-center justify-between q-pb-none">
-          <div class="text-subtitle1 text-weight-bold text-dark">Novo Registo Extra</div>
+          <div class="text-subtitle1 text-weight-bold text-dark">{{ t('finances.balance.modalExtraTitle') }}</div>
           <q-btn icon="close" flat round dense v-close-popup />
         </q-card-section>
 
@@ -423,8 +425,8 @@
             color="grey-2"
             text-color="dark"
             :options="[
-              { label: 'Ganho (+)', value: 'income' },
-              { label: 'Gasto (-)', value: 'expense' }
+              { label: t('finances.balance.optIncome'), value: 'income' },
+              { label: t('finances.balance.optExpense'), value: 'expense' }
             ]"
           />
 
@@ -432,7 +434,7 @@
             v-model="extraForm.title"
             outlined
             dense
-            label="Descrição (ex: Aluguer Campo, Bolas, Patrocínio)"
+            :label="t('finances.balance.inputDescLabel')"
           />
 
           <q-input
@@ -443,15 +445,15 @@
             outlined
             dense
             suffix="€"
-            label="Valor"
+            :label="t('finances.balance.inputAmountLabel')"
           />
         </q-card-section>
 
         <q-card-actions align="right" class="q-px-md q-pb-md">
-          <q-btn flat label="Cancelar" color="grey-7" v-close-popup />
+          <q-btn flat :label="t('finances.balance.btnCancel')" color="grey-7" v-close-popup />
           <q-btn
             unelevated
-            label="Guardar"
+            :label="t('finances.balance.btnSave')"
             :color="extraForm.kind === 'expense' ? 'negative' : 'green-9'"
             :loading="savingExtra"
             @click="saveExtraRecord"
@@ -569,7 +571,7 @@ async function saveExtraRecord() {
   const title = extraForm.value.title?.trim()
   const amount = Number(extraForm.value.amount)
   if (!title || !amount || amount <= 0) {
-    $q.notify({ type: 'warning', message: 'Preenche a descrição e um valor válido.' })
+    $q.notify({ type: 'warning', message: t('finances.notify.warnFillExtra') })
     return
   }
 
@@ -591,7 +593,7 @@ async function saveExtraRecord() {
 
   if (error) {
     console.error('Erro ao guardar registo extra:', error)
-    $q.notify({ type: 'negative', message: `Erro ao guardar: ${error.message}` })
+    $q.notify({ type: 'negative', message: t('finances.notify.errSaveExtra') + error.message })
     return
   }
 
@@ -607,13 +609,13 @@ async function saveExtraRecord() {
       year: dt.getFullYear(),
       month: dt.getMonth() + 1,
       playerName: data.title,
-      description: isExpense ? 'Gasto extra' : 'Ganho extra',
+      description: isExpense ? t('finances.balance.extraExpenseDesc') : t('finances.balance.extraIncomeDesc'),
       amount: Number(data.amount),
-      dateLabel: 'Agora',
+      dateLabel: t('finances.balance.now'),
       timestamp: dt.getTime()
     })
     extraDialog.value = false
-    $q.notify({ type: 'positive', message: 'Registo extra guardado!' })
+    $q.notify({ type: 'positive', message: t('finances.notify.extraSaved') })
   }
 }
 
@@ -649,7 +651,7 @@ async function markPlayerPaid(match, presenceId) {
         isVirtual: Boolean(playerObj.virtual_player_id),
         icon: 'sports_soccer',
         playerName,
-        description: `Jogo • ${match.location} • (${formatDate(match.date)})`,
+        description: t('finances.balance.matchLogDesc', { location: match.location, date: formatDate(match.date) }),
         amount: Number(match.price_per_player) || 0,
         dateLabel: formatPaidTime(nowTs),
         timestamp: nowTs
@@ -756,6 +758,13 @@ async function toggleMonthPayment(memberId) {
       })
       .in('match_id', matchIds)
       .eq(column, member.id)
+
+    if (!newPaidStatus) {
+      await supabase
+        .from('matches')
+        .update({ paid: false })
+        .in('id', matchIds)
+    }
   }
 
   // 3. Registar ou remover o pagamento único da mensalidade no Balanço
@@ -772,7 +781,11 @@ async function toggleMonthPayment(memberId) {
       isVirtual: Boolean(member.is_virtual),
       icon: 'calendar_month',
       playerName: member.name,
-      description: `Mensalidade ${String(month).padStart(2, '0')}/${year} (${gamesInMonth.value} jogos)`,
+      description: t('finances.balance.monthlyLogDesc', {
+        month: String(month).padStart(2, '0'),
+        year,
+        games: gamesInMonth.value
+      }),
       amount: Number(currentMonthFee.value) || 0,
       dateLabel: formatPaidTime(nowTs),
       timestamp: nowTs
@@ -822,14 +835,14 @@ const balanceMonthOptions = computed(() => {
     })
 
   return [
-    { label: 'Desde sempre', value: null },
+    { label: t('finances.balance.allTime'), value: null },
     ...monthItems
   ]
 })
 
 const selectedBalanceLabel = computed(() => {
   const found = balanceMonthOptions.value.find(o => o.value === selectedBalanceMonth.value)
-  return found ? found.label : 'Desde sempre'
+  return found ? found.label : t('finances.balance.allTime')
 })
 
 const filteredPaymentLogs = computed(() => {
@@ -1090,25 +1103,29 @@ async function fetchFinances() {
               p.guest_name ||
               t('stats.unknownPlayer')
 
-              initialLogs.push({
-                key,
-                type: 'match',
-                year: matchYear,
-                month: matchMonth,
-                isExpense: false,
-                isExtra: false,
-                isVirtual: Boolean(p.virtual_player_id),
-                icon: 'sports_soccer',
-                playerName,
-                description: `Jogo • ${m.location} • (${formatDate(m.date)})`,
-                amount: unitPrice,
-                dateLabel: formatPaidTime(ts),
-                timestamp: ts
-              })
+            initialLogs.push({
+              key,
+              type: 'match',
+              year: matchYear,
+              month: matchMonth,
+              isExpense: false,
+              isExtra: false,
+              isVirtual: Boolean(p.virtual_player_id),
+              icon: 'sports_soccer',
+              playerName,
+              description: t('finances.balance.matchLogDesc', { location: m.location, date: formatDate(m.date) }),
+              amount: unitPrice,
+              dateLabel: formatPaidTime(ts),
+              timestamp: ts
+            })
           }
         }
 
-        if (unpaidPlayers.length > 0 && !m.paid) {
+        if (unpaidPlayers.length > 0) {
+          if (m.paid) {
+            await supabase.from('matches').update({ paid: false }).eq('id', m.id)
+            m.paid = false
+          }
           debts.push({
             ...m,
             unpaid_players: unpaidPlayers
@@ -1160,8 +1177,12 @@ async function fetchFinances() {
           isExtra: false,
           isVirtual: Boolean(mp.virtual_player_id || member?.is_virtual),
           icon: 'calendar_month',
-          playerName: member?.name || 'Mensalista',
-          description: `Mensalidade ${String(mp.month).padStart(2, '0')}/${mp.year} (${gamesInThatMonth} jogos)`,
+          playerName: member?.name || t('finances.balance.monthlyPlayerFallback'),
+          description: t('finances.balance.monthlyLogDesc', {
+            month: String(mp.month).padStart(2, '0'),
+            year: mp.year,
+            games: gamesInThatMonth
+          }),
           amount: totalPaidForMonth,
           dateLabel: formatPaidTime(ts),
           timestamp: ts
@@ -1187,7 +1208,7 @@ async function fetchFinances() {
           isVirtual: false,
           icon: isExpense ? 'trending_down' : 'trending_up',
           playerName: tx.title,
-          description: isExpense ? 'Gasto extra' : 'Ganho extra',
+          description: isExpense ? t('finances.balance.extraExpenseDesc') : t('finances.balance.extraIncomeDesc'),
           amount: Number(tx.amount) || 0,
           dateLabel: formatPaidTime(ts),
           timestamp: ts
