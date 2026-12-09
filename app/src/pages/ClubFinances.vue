@@ -378,7 +378,7 @@
         <q-card-section class="q-pa-none bg-grey-1" style="max-height: 60vh; overflow-y: auto;">
           <q-list separator>
             <!-- Mudamos de "t" para "titular" -->
-            <q-item v-for="titular in titularesAtivos" :key="titular.id" class="q-py-md bg-white">
+            <q-item v-for="titular in titularesModal" :key="titular.id" class="q-py-md bg-white">
               <q-item-section>
                 <q-item-label class="text-weight-bold row items-center">
                   {{ titular.name }}
@@ -515,24 +515,72 @@ const gamesInMonth = ref(0)
 const currentMonthFee = ref(0)
 const showConfigModal = ref(false)
 
+const allTitularIds = ref([])
 const titularIds = ref([])
 
-const titularesAtivos = computed(() => {
-  return titularIds.value.map(id => {
-    const member = membersList.value.find(m => m.id === id)
-    if (!member) return null
-    const payment = paymentsList.value.find(p => member.is_virtual ? p.virtual_player_id === id : p.profile_id === id)
-    return { ...member, billing_mode: payment?.billing_mode || 'monthly' }
-  }).filter(t => t)
+// Nunca perde jogadores em 'per_match' -> usar no modal de titulares
+const titularesModal = computed(() => {
+  const [yearStr, monthStr] = selectedMonthStr.value.split('-')
+  const year = Number(yearStr)
+  const month = Number(monthStr)
+
+  return membersList.value
+    .filter(m => allTitularIds.value.includes(m.id))
+    .map(m => {
+      const payment = paymentsList.value.find(p =>
+        p.year === year &&
+        p.month === month &&
+        (m.is_virtual ? p.virtual_player_id === m.id : p.profile_id === m.id)
+      )
+
+      return {
+        ...m,
+        billing_mode: payment?.billing_mode || 'monthly',
+        paid: Boolean(payment?.paid)
+      }
+    })
 })
 
-const mensalistas = computed(() => titularesAtivos.value.filter(m => m.billing_mode === 'monthly'))
+const titularesAtivos = computed(() => {
+  const [yearStr, monthStr] = selectedMonthStr.value.split('-')
+  const year = Number(yearStr)
+  const month = Number(monthStr)
+
+  return membersList.value
+    .filter(m => titularIds.value.includes(m.id))
+    .map(m => {
+      const payment = paymentsList.value.find(p =>
+        p.year === year &&
+        p.month === month &&
+        (m.is_virtual ? p.virtual_player_id === m.id : p.profile_id === m.id)
+      )
+
+      return {
+        ...m,
+        billing_mode: payment?.billing_mode || 'monthly',
+        paid: Boolean(payment?.paid)
+      }
+    })
+})
+
+const mensalistas = computed(() =>
+  titularesAtivos.value.filter(m => m.billing_mode === 'monthly')
+)
+
 const pendentes = computed(() => mensalistas.value.filter(m => !isMonthPaid(m)))
 const pagos = computed(() => mensalistas.value.filter(m => isMonthPaid(m)))
 
 function isMonthPaid(member) {
-  const p = paymentsList.value.find(pay => member.is_virtual ? pay.virtual_player_id === member.id : pay.profile_id === member.id)
-  return p ? p.paid : false
+  const [yearStr, monthStr] = selectedMonthStr.value.split('-')
+  const year = Number(yearStr)
+  const month = Number(monthStr)
+
+  const p = paymentsList.value.find(pay =>
+    pay.year === year &&
+    pay.month === month &&
+    (member.is_virtual ? pay.virtual_player_id === member.id : pay.profile_id === member.id)
+  )
+  return Boolean(p?.paid)
 }
 
 function formatDate(isoStr) {
@@ -887,12 +935,14 @@ async function fetchFinances() {
     const year = Number(yearStr)
     const month = Number(monthStr)
 
-    // 1. Buscar definições do clube (preço por jogo dos mensalistas)
-    const { data: clubData } = await supabase
+    // 1. Buscar definições do clube (preço por jogo dos mensalistas e titulares fixos em default_squad)
+    const { data: clubData, error: clubError } = await supabase
       .from('clubs')
       .select('*')
       .eq('id', props.id)
       .single()
+
+    if (clubError) throw clubError
 
     if (clubData) {
       const configuredPrice =
@@ -908,18 +958,20 @@ async function fetchFinances() {
     }
 
     // 2. Buscar membros do clube e jogadores virtuais
-    const [{ data: clubMembersData, error: membersError }, { data: virtualPlayersData }] = await Promise.all([
-      supabase
-        .from('club_members')
-        .select('profile_id, role, profiles(id, name)')
-        .eq('club_id', props.id),
-      supabase
-        .from('virtual_players')
-        .select('id, name')
-        .eq('club_id', props.id)
-    ])
+    const [{ data: clubMembersData, error: membersError }, { data: virtualPlayersData, error: virtualError }] =
+      await Promise.all([
+        supabase
+          .from('club_members')
+          .select('profile_id, profiles(id, name)')
+          .eq('club_id', props.id),
+        supabase
+          .from('virtual_players')
+          .select('id, name')
+          .eq('club_id', props.id)
+      ])
 
     if (membersError) throw membersError
+    if (virtualError) throw virtualError
 
     const allMembers = []
 
@@ -946,7 +998,7 @@ async function fetchFinances() {
 
     membersList.value = allMembers
 
-    // 3. Buscar todos os pagamentos mensais do clube (para cobrir jogos de qualquer mês e calcular totais)
+    // 3. Buscar todos os pagamentos mensais do clube
     const { data: allMonthlyPaymentsData, error: monthlyError } = await supabase
       .from('club_monthly_payments')
       .select('*')
@@ -957,14 +1009,6 @@ async function fetchFinances() {
     paymentsList.value = (allMonthlyPaymentsData || []).filter(
       mp => mp.year === year && mp.month === month
     )
-
-    const monthlyCoveredSet = new Set()
-    for (const mp of (allMonthlyPaymentsData || [])) {
-      const memberId = mp.profile_id || mp.virtual_player_id
-      if (memberId && (mp.paid === true || (mp.billing_mode || 'monthly') === 'monthly')) {
-        monthlyCoveredSet.add(`${memberId}_${mp.year}_${mp.month}`)
-      }
-    }
 
     // 4. Buscar jogos do clube com presenças
     const { data: matchesData, error: matchesError } = await supabase
@@ -1009,7 +1053,7 @@ async function fetchFinances() {
 
     if (extraError) throw extraError
 
-    // 6. Filtrar jogos do mês selecionado, calcular mensalidade e definir titulares
+    // 6. Filtrar jogos do mês selecionado, calcular mensalidade e definir titulares a partir de default_squad
     const matchesInSelectedMonth = (matchesData || []).filter(m => {
       const d = new Date(m.date)
       return d.getFullYear() === year && d.getMonth() + 1 === month
@@ -1018,23 +1062,35 @@ async function fetchFinances() {
     gamesInMonth.value = matchesInSelectedMonth.length
     currentMonthFee.value = Number((matchesInSelectedMonth.length * monthlyPricePerGame.value).toFixed(2))
 
-    const startersSet = new Set()
-
-    for (const m of matchesInSelectedMonth) {
-      for (const p of (m.match_presences || [])) {
-        if (p.status === 'confirmed') {
-          const memberId = p.profile_id || p.virtual_player_id
-          if (memberId) startersSet.add(memberId)
-        }
+    const currentMonthModeByMember = new Map()
+    for (const mp of paymentsList.value) {
+      const memberId = mp.profile_id || mp.virtual_player_id
+      if (memberId && mp.billing_mode) {
+        currentMonthModeByMember.set(memberId, mp.billing_mode)
       }
     }
 
-    for (const mp of paymentsList.value) {
-      const memberId = mp.profile_id || mp.virtual_player_id
-      if (memberId) startersSet.add(memberId)
-    }
+    const defaultSquad = Array.isArray(clubData?.default_squad) ? clubData.default_squad : []
+    const squadIds = defaultSquad
+      .map(item => (typeof item === 'object' ? item.value : item))
+      .filter(Boolean)
 
-    titularIds.value = Array.from(startersSet)
+    // Todos os titulares do clube (para o modal nunca perder ninguém)
+    allTitularIds.value = squadIds
+
+    // Apenas quem está em mensalidade no mês selecionado (quem está em 'per_match' sai das mensalidades deste mês)
+    titularIds.value = squadIds.filter(
+      id => currentMonthModeByMember.get(id) !== 'per_match'
+    )
+
+    // Conjunto de (jogador + ano + mês) com mensalidade efetivamente paga para não duplicar no log de jogos
+    const monthlyCoveredSet = new Set()
+    for (const mp of (allMonthlyPaymentsData || [])) {
+      const memberId = mp.profile_id || mp.virtual_player_id
+      if (memberId && mp.paid === true) {
+        monthlyCoveredSet.add(`${memberId}_${mp.year}_${mp.month}`)
+      }
+    }
 
     // 7. Contar jogos por ano/mês para calcular o valor total de cada mensalidade
     const gamesCountByYearMonth = new Map()
@@ -1044,7 +1100,7 @@ async function fetchFinances() {
       gamesCountByYearMonth.set(ymKey, (gamesCountByYearMonth.get(ymKey) || 0) + 1)
     }
 
-    // 8. Calcular dívidas, balanço por jogo e registos pagos (sem duplicar jogos de mensalistas)
+    // 8. Calcular dívidas, balanço por jogo e registos pagos por jogo
     const debts = []
     const balances = []
     const initialLogs = []
@@ -1072,13 +1128,11 @@ async function fetchFinances() {
             p.virtual_player_id ? hp.virtual_player_id === memberId : hp.profile_id === memberId
           )
 
-          const isMonthlyCovered =
-            histPay?.paid === true ||
-            (
-              memberId &&
-              titularIds.value.includes(memberId) &&
-              (histPay?.billing_mode || 'monthly') === 'monthly'
-            )
+          const isTitularInClub = Boolean(memberId && allTitularIds.value.includes(memberId))
+          const modeInMatchMonth = histPay?.billing_mode || (isTitularInClub ? 'monthly' : 'per_match')
+          const isMonthlyMemberInMatchMonth = isTitularInClub && modeInMatchMonth === 'monthly'
+
+          const isMonthlyCovered = histPay?.paid === true || isMonthlyMemberInMatchMonth
 
           if (p.paid === true || isMonthlyCovered) {
             paidPlayersCount++
@@ -1195,8 +1249,8 @@ async function fetchFinances() {
       for (const tx of extraTxData) {
         const isExpense = tx.kind === 'expense'
         const ts = new Date(tx.created_at).getTime()
-
         const dt = new Date(tx.created_at)
+
         initialLogs.push({
           key: `extra_${tx.id}`,
           extraId: tx.id,
