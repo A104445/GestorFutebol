@@ -694,6 +694,14 @@
                 <q-toggle v-model="clubSettings.hide_attributes_from_members" color="negative" :label="t('dashboard.modals.toggleHideRatings')" class="text-caption" dense />
                 <q-toggle v-model="clubSettings.enable_voting" color="blue" :label="t('dashboard.modals.toggleVoting')" class="text-caption" dense />
                 <q-toggle v-model="clubSettings.single_team_mode" color="yellow-9" :label="t('dashboard.modals.toggleSingleTeam')" class="text-caption" dense />
+                <q-toggle
+                  v-model="clubSettings.allow_tactical_board"
+                  color="green-9"
+                  label="Quadro tático manual"
+                  class="text-caption q-ml-md"
+                  :disable="!clubSettings.single_team_mode"
+                  dense
+                />
                 <q-toggle v-model="clubSettings.detailed_attributes" color="purple-9" :label="t('dashboard.modals.toggleProAttributes')" class="text-caption" dense />
               </div>
             </div>
@@ -872,8 +880,219 @@
                 <q-btn :outline="viewTeam !== 'B'" :color="clubSettings?.default_team_b_color || 'orange'" :label="selectedMatch?.team_b_name || clubSettings?.default_team_b_name" @click="viewTeam = 'B'" size="md" class="col text-weight-bold" />
               </q-btn-group>
             </div>
-            <!-- (O resto dos relvados mantêm-se iguais em termos de CSS, não precisam de textos estáticos) -->
-            <div v-if="clubSettings?.single_team_mode || viewTeam !== 'BOTH'" class="tactics-pitch-large shadow-3">
+
+            <!-- MODO EQUIPA ÚNICA + QUADRO TÁTICO MANUAL -->
+            <div
+              v-if="clubSettings?.single_team_mode && clubSettings?.allow_tactical_board"
+              ref="tacticalBoardBoxRef"
+              class="manual-board-container"
+              :class="{ 'is-tactical-fullscreen': isTacticalFullscreen }"
+            >
+              <!-- Barra superior: Reset + Ferramentas Extra + Fullscreen -->
+              <div class="row items-center justify-between q-mb-sm q-px-xs q-gutter-xs">
+                <div class="row items-center q-gutter-xs">
+                  <q-btn
+                    v-if="canDragManualBoard"
+                    flat
+                    dense
+                    color="dark"
+                    icon="restart_alt"
+                    @click="resetManualPositions"
+                  >
+                    <q-tooltip>Repor posições</q-tooltip>
+                  </q-btn>
+
+                  <q-btn
+                    v-if="canDragManualBoard"
+                    dense
+                    unelevated
+                    size="sm"
+                    :color="boardProps.ball.visible ? 'green-9' : 'grey-3'"
+                    :text-color="boardProps.ball.visible ? 'white' : 'dark'"
+                    icon="sports_soccer"
+                    label="Bola"
+                    style="border-radius: 8px;"
+                    @click="toggleBall"
+                  />
+
+                  <q-btn
+                    v-if="canDragManualBoard"
+                    dense
+                    unelevated
+                    size="sm"
+                    color="red-8"
+                    text-color="white"
+                    icon="person_add"
+                    label="Adversário"
+                    style="border-radius: 8px;"
+                    @click="addOpponent"
+                  />
+
+                  <q-btn
+                    v-if="canDragManualBoard && boardProps.opponents.length > 0"
+                    dense
+                    flat
+                    round
+                    size="sm"
+                    color="negative"
+                    icon="person_remove"
+                    @click="removeLastOpponent"
+                  >
+                    <q-tooltip>Remover último adversário</q-tooltip>
+                  </q-btn>
+
+                  <q-btn
+                    v-if="selectedSubSource"
+                    dense
+                    flat
+                    size="sm"
+                    color="amber-9"
+                    icon="close"
+                    label="Cancelar troca"
+                    @click="selectedSubSource = null"
+                  />
+                </div>
+
+                <q-btn
+                  flat
+                  dense
+                  round
+                  color="dark"
+                  :icon="isTacticalFullscreen ? 'fullscreen_exit' : 'fullscreen'"
+                  @click="toggleTacticalFullscreen"
+                />
+              </div>
+
+              <!-- Relvado + Faixa lateral de suplentes -->
+              <div
+                class="manual-pitch-layout"
+                :class="{ 'is-fullscreen-layout': isTacticalFullscreen }"
+              >
+                <div
+                  ref="manualPitchRef"
+                  class="tactics-pitch-large shadow-3 manual-pitch"
+                  @pointermove="onManualPointerMove"
+                  @pointerup="onManualPointerUp"
+                  @pointercancel="onManualPointerUp"
+                >
+                  <div class="pitch-line-center"></div>
+                  <div class="pitch-circle"></div>
+                  <div class="pitch-area-top"></div>
+                  <div class="pitch-area-bottom"></div>
+
+                  <!-- Jogadores titulares / em campo -->
+                  <div
+                    v-for="p in manualPitchPlayers"
+                    :key="p.id"
+                    :ref="(el) => setMarkerRef(`player-${p.id}`, el)"
+                    class="player-dot-large manual-player-marker"
+                    :class="{
+                      'can-drag': canDragManualBoard,
+                      'is-dragging': draggingItem?.type === 'player' && draggingItem?.id === p.id,
+                      'is-sub-target': Boolean(selectedSubSource)
+                    }"
+                    :style="{
+                      left: `${p.tactical_x}%`,
+                      top: `${p.tactical_y}%`
+                    }"
+                    @pointerdown="onItemPointerDown($event, 'player', p)"
+                    @click="onPitchPlayerClick(p)"
+                  >
+                    <q-avatar
+                      size="42px"
+                      :color="clubSettings?.default_team_a_color || 'blue'"
+                      text-color="white"
+                      class="shadow-3 text-weight-bolder"
+                      style="border: 2px solid white;"
+                    >
+                      <div v-if="canSeeStats" class="flex flex-center full-width full-height" style="font-size: 20px; font-weight: 900;">
+                        {{ p.profiles?.overall || p.virtual_players?.overall || 70 }}
+                      </div>
+                    </q-avatar>
+                    <div class="player-name-tactics text-ellipsis">
+                      {{ p.profiles?.name?.split(' ')[0] || p.virtual_players?.name?.split(' ')[0] || p.guest_name }}
+                    </div>
+                  </div>
+
+                  <!-- Adversários -->
+                  <div
+                    v-for="opp in boardProps.opponents"
+                    :key="opp.id"
+                    :ref="(el) => setMarkerRef(`opp-${opp.id}`, el)"
+                    class="player-dot-large manual-player-marker manual-opponent-marker"
+                    :class="{
+                      'can-drag': canDragManualBoard,
+                      'is-dragging': draggingItem?.type === 'opponent' && draggingItem?.id === opp.id
+                    }"
+                    :style="{
+                      left: `${opp.x}%`,
+                      top: `${opp.y}%`
+                    }"
+                    @pointerdown="onItemPointerDown($event, 'opponent', opp)"
+                  >
+                    <q-avatar
+                      size="36px"
+                      color="red-8"
+                      text-color="white"
+                      class="shadow-3 text-weight-bolder"
+                      style="border: 2px solid #fff;"
+                    >
+                      {{ opp.label }}
+                    </q-avatar>
+                    <div class="player-name-tactics">ADV</div>
+                  </div>
+
+                  <!-- Bola -->
+                  <div
+                    v-if="boardProps.ball.visible"
+                    :ref="(el) => setMarkerRef('ball', el)"
+                    class="manual-ball-marker"
+                    :class="{
+                      'can-drag': canDragManualBoard,
+                      'is-dragging': draggingItem?.type === 'ball'
+                    }"
+                    :style="{
+                      left: `${boardProps.ball.x}%`,
+                      top: `${boardProps.ball.y}%`
+                    }"
+                    @pointerdown="onItemPointerDown($event, 'ball', boardProps.ball)"
+                  >
+                    <q-icon name="sports_soccer" size="26px" color="white" class="ball-icon-shadow" />
+                  </div>
+                </div>
+
+                <!-- Suplentes na lateral -->
+                <aside v-if="benchPlayers.length > 0" class="manual-bench-sidebar bg-grey-1">
+                  <div class="text-caption text-weight-bolder text-grey-8 text-center q-mb-xs">
+                    {{ t('dashboard.modals.teamBanco') }}
+                  </div>
+                  <div class="column items-center q-gutter-y-sm">
+                    <div
+                      v-for="sub in benchPlayers"
+                      :key="sub.id"
+                      class="bench-player-chip"
+                      :class="{
+                        'is-selected': selectedSubSource?.id === sub.id,
+                        'can-sub': canDragManualBoard
+                      }"
+                      @click="onBenchPlayerClick(sub)"
+                    >
+                      <q-avatar size="30px" color="amber-9" text-color="white" style="border: 1.5px solid #fff;">
+                        <span style="font-size: 11px; font-weight: 800;">
+                          {{ sub.profiles?.overall || sub.virtual_players?.overall || 70 }}
+                        </span>
+                      </q-avatar>
+                      <div class="bench-player-name text-ellipsis">
+                        {{ sub.profiles?.name?.split(' ')[0] || sub.virtual_players?.name?.split(' ')[0] || sub.guest_name }}
+                      </div>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+
+            <!-- MODO NORMAL (SE NÃO ESTIVER ATIVO O QUADRO MANUAL) -->
+            <div v-else-if="clubSettings?.single_team_mode || viewTeam !== 'BOTH'" class="tactics-pitch-large shadow-3">
               <div class="pitch-line-center"></div><div class="pitch-circle"></div><div class="pitch-area-top"></div><div class="pitch-area-bottom"></div>
               <div class="pitch-formation">
                 <div v-for="(line, index) in getFormation(clubSettings?.single_team_mode || viewTeam === 'A' ? teamASummary.players : teamBSummary.players, selectedFormation)" :key="index" class="formation-line">
@@ -886,6 +1105,7 @@
                 </div>
               </div>
             </div>
+
             <div v-else class="tactics-pitch-large shadow-3 relative-position" style="display: flex; flex-direction: column; justify-content: space-between;">
               <div class="pitch-line-center"></div><div class="pitch-circle"></div><div class="pitch-area-top"></div><div class="pitch-area-bottom"></div>
               <div class="column justify-around full-width" style="height: 48%; z-index: 10; padding: 5px 0;">
@@ -1584,6 +1804,8 @@ onMounted(async () => {
     }
   }
 
+  document.addEventListener('fullscreenchange', handleTacticalFullscreenChange)
+
   realtimeChannel = supabase
     .channel('presences-channel')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'match_presences' }, async (payload) => {
@@ -1599,6 +1821,8 @@ onUnmounted(() => {
   if (realtimeChannel) {
     supabase.removeChannel(realtimeChannel)
   }
+
+  document.removeEventListener('fullscreenchange', handleTacticalFullscreenChange)
 })
 
 const showRequestsModal = ref(false)
@@ -1997,7 +2221,7 @@ const clubSettings = ref({
   default_max_players: 14, default_price: 5, monthly_price_per_game: 4, default_location: '', 
   recurring_day_of_week: 2, recurring_time: '21:00',
   attribute_mode: 'numeric', hide_attributes_from_members: false,
-  enable_voting: true, single_team_mode: false, detailed_attributes: false,
+  enable_voting: true, single_team_mode: false, allow_tactical_board: false, detailed_attributes: false,
   default_starters_per_team: 11, default_team_a_name: 'Equipa A', default_team_b_name: 'Equipa B', default_squad: []
 })
 
@@ -2196,6 +2420,360 @@ function getFormationReversed(players) {
   const med = players.filter(p => getSector(p) === 'MED')
   const av = players.filter(p => getSector(p) === 'AV')
   return [gr, def, med, av].filter(line => line.length > 0)
+}
+
+const tacticalBoardBoxRef = ref(null)
+const manualPitchRef = ref(null)
+const isTacticalFullscreen = ref(false)
+const draggingPresenceId = ref(null)
+const manualPitchPlayers = ref([])
+
+const benchPlayers = computed(() => teamBSummary.value.players || [])
+const selectedSubSource = ref(null)
+const draggingItem = ref(null)
+
+const boardProps = ref({
+  ball: { x: 50, y: 50, visible: false },
+  opponents: []
+})
+
+const defaultManualCoords = [
+  { x: 50, y: 90 },
+  { x: 14, y: 73 },
+  { x: 38, y: 77 },
+  { x: 62, y: 77 },
+  { x: 86, y: 73 },
+  { x: 22, y: 52 },
+  { x: 50, y: 58 },
+  { x: 78, y: 52 },
+  { x: 18, y: 29 },
+  { x: 50, y: 20 },
+  { x: 82, y: 29 }
+]
+
+const markerElements = new Map()
+let pitchRectCache = null
+let activeMarkerKey = null
+let activeMarkerEl = null
+let startPxX = 0
+let startPxY = 0
+let currentPxX = 0
+let currentPxY = 0
+let startClientX = 0
+let startClientY = 0
+let currentClientX = 0
+let currentClientY = 0
+let rafId = null
+let dragMoved = false
+
+function setMarkerRef(key, el) {
+  if (el) {
+    markerElements.set(key, el)
+  } else {
+    markerElements.delete(key)
+  }
+}
+
+function syncManualPitchPlayers() {
+  const source = teamASummary.value.players || []
+  const existingMap = new Map(manualPitchPlayers.value.map((item) => [item.id, item]))
+
+  manualPitchPlayers.value = source.map((p, idx) => {
+    const fb = defaultManualCoords[idx % defaultManualCoords.length]
+    const prev = existingMap.get(p.id)
+    const x = p.tactical_x !== null && p.tactical_x !== undefined
+      ? Number(p.tactical_x)
+      : (prev?.tactical_x ?? fb.x)
+    const y = p.tactical_y !== null && p.tactical_y !== undefined
+      ? Number(p.tactical_y)
+      : (prev?.tactical_y ?? fb.y)
+
+    return {
+      ...p,
+      tactical_x: x,
+      tactical_y: y
+    }
+  })
+}
+
+watch(
+  [() => teamASummary.value.players, () => clubSettings.value?.allow_tactical_board],
+  syncManualPitchPlayers,
+  { immediate: true }
+)
+
+const canDragManualBoard = computed(() => {
+  return Boolean(
+    clubSettings.value?.single_team_mode &&
+    clubSettings.value?.allow_tactical_board &&
+    (clubStore.currentClub?.can_manage_teams || clubStore.currentClub?.is_owner)
+  )
+})
+
+function toggleBall() {
+  boardProps.value.ball.visible = !boardProps.value.ball.visible
+  if (boardProps.value.ball.visible) {
+    boardProps.value.ball.x = 50
+    boardProps.value.ball.y = 50
+  }
+}
+
+function addOpponent() {
+  const nextNum = boardProps.value.opponents.length + 1
+  const offsetX = 25 + ((nextNum * 17) % 50)
+  const offsetY = 25 + ((nextNum * 13) % 35)
+  boardProps.value.opponents.push({
+    id: `opp-${Date.now()}-${nextNum}`,
+    label: `A${nextNum}`,
+    x: offsetX,
+    y: offsetY
+  })
+}
+
+function removeLastOpponent() {
+  boardProps.value.opponents.pop()
+}
+
+function onBenchPlayerClick(sub) {
+  if (!canDragManualBoard.value) return
+  selectedSubSource.value = selectedSubSource.value?.id === sub.id ? null : sub
+  if (selectedSubSource.value) {
+    $q.notify({
+      type: 'info',
+      timeout: 1600,
+      message: `Selecionaste ${getPresencePlayerName(sub)} — toca num jogador em campo para substituir.`
+    })
+  }
+}
+
+async function onPitchPlayerClick(pitchPlayer) {
+  if (dragMoved) return
+  if (!canDragManualBoard.value || !selectedSubSource.value) return
+
+  const sub = selectedSubSource.value
+  selectedSubSource.value = null
+
+  const prevSubTeam = sub.team
+  const prevPitchTeam = pitchPlayer.team || 'A'
+
+  sub.team = prevPitchTeam
+  pitchPlayer.team = prevSubTeam || 'B'
+
+  sub.tactical_x = pitchPlayer.tactical_x
+  sub.tactical_y = pitchPlayer.tactical_y
+
+  await Promise.all([
+    supabase.from('match_presences').update({
+      team: sub.team,
+      tactical_x: sub.tactical_x,
+      tactical_y: sub.tactical_y
+    }).eq('id', sub.id),
+    supabase.from('match_presences').update({
+      team: pitchPlayer.team
+    }).eq('id', pitchPlayer.id)
+  ])
+
+  syncManualPitchPlayers()
+  $q.notify({
+    type: 'positive',
+    icon: 'swap_horiz',
+    timeout: 1800,
+    message: `Entrou ${getPresencePlayerName(sub)} por ${getPresencePlayerName(pitchPlayer)}`
+  })
+}
+
+function getMarkerKey(type, item) {
+  if (type === 'ball') return 'ball'
+  if (type === 'opponent') return `opp-${item.id}`
+  return `player-${item.id}`
+}
+
+function getItemPctCoords(type, item) {
+  if (type === 'player') {
+    return { x: Number(item.tactical_x ?? 50), y: Number(item.tactical_y ?? 50) }
+  }
+  return { x: Number(item.x ?? 50), y: Number(item.y ?? 50) }
+}
+
+function onItemPointerDown(event, type, item) {
+  if (!canDragManualBoard.value || !manualPitchRef.value) return
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+
+  const key = getMarkerKey(type, item)
+  const el = markerElements.get(key)
+  if (!el) return
+
+  event.preventDefault()
+  event.stopPropagation()
+  event.currentTarget.setPointerCapture(event.pointerId)
+
+  dragMoved = false
+  pitchRectCache = manualPitchRef.value.getBoundingClientRect()
+  activeMarkerKey = key
+  activeMarkerEl = el
+  draggingItem.value = { type, id: item.id || null }
+  draggingPresenceId.value = type === 'player' ? item.id : null
+
+  const pct = getItemPctCoords(type, item)
+  startPxX = (pct.x / 100) * pitchRectCache.width
+  startPxY = (pct.y / 100) * pitchRectCache.height
+  currentPxX = startPxX
+  currentPxY = startPxY
+
+  startClientX = event.clientX
+  startClientY = event.clientY
+  currentClientX = event.clientX
+  currentClientY = event.clientY
+}
+
+function renderMarkerFrame() {
+  rafId = null
+  if (!activeMarkerEl || !pitchRectCache) return
+
+  const minX = pitchRectCache.width * 0.06
+  const maxX = pitchRectCache.width * 0.94
+  const minY = pitchRectCache.height * 0.06
+  const maxY = pitchRectCache.height * 0.94
+
+  const dx = currentClientX - startClientX
+  const dy = currentClientY - startClientY
+
+  currentPxX = Math.max(minX, Math.min(maxX, startPxX + dx))
+  currentPxY = Math.max(minY, Math.min(maxY, startPxY + dy))
+
+  const offsetX = currentPxX - startPxX
+  const offsetY = currentPxY - startPxY
+
+  activeMarkerEl.style.transform = `translate3d(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px), 0) scale(1.12)`
+}
+
+function onManualPointerMove(event) {
+  if (!canDragManualBoard.value || !activeMarkerKey) return
+  currentClientX = event.clientX
+  currentClientY = event.clientY
+  if (!rafId) {
+    rafId = requestAnimationFrame(renderMarkerFrame)
+  }
+}
+
+async function onManualPointerUp(event) {
+  if (!activeMarkerKey || !draggingItem.value) return
+
+  if (rafId) {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
+
+  if (typeof event?.clientX === 'number' && typeof event?.clientY === 'number') {
+    if (Math.hypot(event.clientX - startClientX, event.clientY - startClientY) > 4) {
+      dragMoved = true
+    }
+    currentClientX = event.clientX
+    currentClientY = event.clientY
+    renderMarkerFrame()
+  }
+
+  const currentDrag = draggingItem.value
+  const el = activeMarkerEl
+  const rect = pitchRectCache
+
+  activeMarkerKey = null
+  activeMarkerEl = null
+  pitchRectCache = null
+  draggingItem.value = null
+  draggingPresenceId.value = null
+
+  if (el) {
+    el.style.transform = ''
+  }
+
+  if (!rect || rect.width === 0 || rect.height === 0) return
+
+  const finalX = Number(((currentPxX / rect.width) * 100).toFixed(2))
+  const finalY = Number(((currentPxY / rect.height) * 100).toFixed(2))
+
+  if (currentDrag.type === 'ball') {
+    boardProps.value.ball.x = finalX
+    boardProps.value.ball.y = finalY
+    return
+  }
+
+  if (currentDrag.type === 'opponent') {
+    const opp = boardProps.value.opponents.find((o) => o.id === currentDrag.id)
+    if (opp) {
+      opp.x = finalX
+      opp.y = finalY
+    }
+    return
+  }
+
+  const target = manualPitchPlayers.value.find((p) => p.id === currentDrag.id)
+  if (!target) return
+  target.tactical_x = finalX
+  target.tactical_y = finalY
+  await persistSinglePlayerPosition(target)
+}
+
+async function persistSinglePlayerPosition(player) {
+  if (!player) return
+  const { error } = await supabase
+    .from('match_presences')
+    .update({
+      tactical_x: player.tactical_x,
+      tactical_y: player.tactical_y
+    })
+    .eq('id', player.id)
+
+  if (!error) {
+    const orig = presences.value.find((item) => item.id === player.id)
+    if (orig) {
+      orig.tactical_x = player.tactical_x
+      orig.tactical_y = player.tactical_y
+    }
+  }
+}
+
+async function resetManualPositions() {
+  if (!canDragManualBoard.value) return
+
+  selectedSubSource.value = null
+  boardProps.value.opponents = []
+  boardProps.value.ball = { x: 50, y: 50, visible: false }
+
+  manualPitchPlayers.value = manualPitchPlayers.value.map((p, idx) => {
+    const fb = defaultManualCoords[idx % defaultManualCoords.length]
+    return {
+      ...p,
+      tactical_x: fb.x,
+      tactical_y: fb.y
+    }
+  })
+
+  await Promise.all(
+    manualPitchPlayers.value.map((p) => persistSinglePlayerPosition(p))
+  )
+}
+
+async function toggleTacticalFullscreen() {
+  const el = tacticalBoardBoxRef.value
+  if (!el) return
+  try {
+    if (!document.fullscreenElement) {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen()
+      } else {
+        isTacticalFullscreen.value = !isTacticalFullscreen.value
+      }
+    } else {
+      await document.exitFullscreen()
+    }
+  } catch {
+    isTacticalFullscreen.value = !isTacticalFullscreen.value
+  }
+}
+
+function handleTacticalFullscreenChange() {
+  isTacticalFullscreen.value = Boolean(document.fullscreenElement)
 }
 
 async function joinMatch(match) {
@@ -2600,7 +3178,7 @@ async function openPresencesModal(match) {
   
   const { data: presData, error } = await supabase
     .from('match_presences')
-    .select('id, status, paid, team, created_at, guest_name, virtual_player_id, profile_id, profiles(name), virtual_players(name, overall, position, specific_position)')
+    .select('id, status, paid, team, tactical_x, tactical_y, created_at, guest_name, virtual_player_id, profile_id, profiles(name), virtual_players(name, overall, position, specific_position)')
     .eq('match_id', match.id)
 
   const { data: membersData } = await supabase
@@ -2855,18 +3433,44 @@ async function openClubSettings() {
   }
 }
 
+watch(
+  () => clubSettings.value.single_team_mode,
+  (enabled) => {
+    if (!enabled) {
+      clubSettings.value.allow_tactical_board = false
+    }
+  }
+)
+
 async function saveClubSettings() {
   savingSettings.value = true
+  const effectiveManualBoard = clubSettings.value.single_team_mode
+    ? Boolean(clubSettings.value.allow_tactical_board)
+    : false
+
   const { error } = await supabase.from('clubs').update({
-    default_max_players: clubSettings.value.default_max_players, default_price: clubSettings.value.default_price, monthly_price_per_game: clubSettings.value.monthly_price_per_game,
-    default_location: clubSettings.value.default_location, recurring_day_of_week: clubSettings.value.recurring_day_of_week, recurring_time: clubSettings.value.recurring_time,
-    attribute_mode: clubSettings.value.attribute_mode, hide_attributes_from_members: clubSettings.value.hide_attributes_from_members, enable_voting: clubSettings.value.enable_voting, 
-    single_team_mode: clubSettings.value.single_team_mode, detailed_attributes: clubSettings.value.detailed_attributes, default_starters_per_team: clubSettings.value.default_starters_per_team,
-    default_team_a_name: clubSettings.value.default_team_a_name, default_team_b_name: clubSettings.value.default_team_b_name, default_team_a_color: clubSettings.value.default_team_a_color,
-    default_team_b_color: clubSettings.value.default_team_b_color, default_squad: clubSettings.value.default_squad
+    default_max_players: clubSettings.value.default_max_players,
+    default_price: clubSettings.value.default_price,
+    monthly_price_per_game: clubSettings.value.monthly_price_per_game,
+    default_location: clubSettings.value.default_location,
+    recurring_day_of_week: clubSettings.value.recurring_day_of_week,
+    recurring_time: clubSettings.value.recurring_time,
+    attribute_mode: clubSettings.value.attribute_mode,
+    hide_attributes_from_members: clubSettings.value.hide_attributes_from_members,
+    enable_voting: clubSettings.value.enable_voting,
+    single_team_mode: clubSettings.value.single_team_mode,
+    allow_tactical_board: effectiveManualBoard,
+    detailed_attributes: clubSettings.value.detailed_attributes,
+    default_starters_per_team: clubSettings.value.default_starters_per_team,
+    default_team_a_name: clubSettings.value.default_team_a_name,
+    default_team_b_name: clubSettings.value.default_team_b_name,
+    default_team_a_color: clubSettings.value.default_team_a_color,
+    default_team_b_color: clubSettings.value.default_team_b_color,
+    default_squad: clubSettings.value.default_squad
   }).eq('id', props.id)
 
   if (!error) {
+    clubSettings.value.allow_tactical_board = effectiveManualBoard
     $q.notify({ type: 'positive', message: t('dashboard.notify.settingsSaved') })
     showSettingsModal.value = false
     if (clubStore.currentClub) clubStore.currentClub.default_price = clubSettings.value.default_price
@@ -3484,5 +4088,217 @@ async function refreshPage(done) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.manual-pitch {
+  touch-action: none;
+  user-select: none;
+}
+
+.manual-player-marker {
+  position: absolute !important;
+  transform: translate(-50%, -50%);
+  will-change: left, top, transform;
+  width: auto !important;
+  min-width: 54px;
+}
+
+.manual-player-marker.can-drag {
+  cursor: grab;
+}
+
+.manual-player-marker.is-dragging {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.12);
+  z-index: 25;
+}
+
+.manual-pitch-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+
+.manual-pitch-layout .manual-pitch {
+  flex: 1;
+  min-width: 0;
+}
+
+.manual-board-container:not(.is-tactical-fullscreen) .tactics-pitch-large {
+  max-height: 52vh;
+}
+
+.manual-bench-sidebar {
+  width: 68px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  padding: 6px 4px;
+  max-height: 52vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.manual-board-container.is-tactical-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 9999;
+  background: #ffffff;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.manual-pitch-layout.is-fullscreen-layout {
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  gap: 10px;
+}
+
+.manual-pitch-layout.is-fullscreen-layout .manual-pitch {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  width: 100%;
+  max-width: min(94vw, 520px);
+}
+
+.manual-pitch-layout.is-fullscreen-layout .manual-bench-sidebar {
+  flex-shrink: 0;
+  margin-top: auto;
+  width: 100%;
+  max-width: min(94vw, 520px);
+  max-height: 24dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px;
+}
+
+.manual-pitch-layout.is-fullscreen-layout .manual-bench-sidebar .column {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.manual-pitch-layout.is-fullscreen-layout .manual-bench-sidebar .q-gutter-y-sm > * {
+  margin-top: 0 !important;
+}
+
+.manual-pitch-layout.is-fullscreen-layout .bench-player-chip {
+  width: auto;
+  min-width: 58px;
+}
+
+.manual-board-container.is-tactical-fullscreen .tactics-pitch-large {
+  height: auto;
+  max-width: min(94vw, 520px);
+}
+
+@media (max-width: 600px) {
+  .manual-board-container .tactics-pitch-large {
+    max-height: 64vh;
+    aspect-ratio: 3 / 4.6;
+  }
+
+  .manual-player-marker {
+    min-width: 40px;
+  }
+
+  .manual-player-marker .q-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 14px !important;
+  }
+
+  .manual-player-marker .q-avatar div {
+    font-size: 14px !important;
+  }
+
+  .manual-player-marker .player-name-tactics {
+    font-size: 9px;
+    padding: 2px 4px;
+    margin-top: 3px;
+    max-width: 56px;
+  }
+}
+
+.bench-player-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 2px;
+  border-radius: 8px;
+  width: 100%;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.bench-player-chip.can-sub {
+  cursor: pointer;
+}
+
+.bench-player-chip.is-selected {
+  background-color: #fef3c7;
+  outline: 2px solid #d97706;
+  transform: scale(1.04);
+}
+
+.bench-player-name {
+  font-size: 9px;
+  font-weight: 700;
+  color: #1e293b;
+  max-width: 58px;
+  margin-top: 2px;
+  text-align: center;
+}
+
+.manual-player-marker.is-sub-target {
+  outline: 2px dashed #fbbf24;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.manual-ball-marker {
+  position: absolute !important;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  will-change: transform;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid #ffffff;
+}
+
+.ball-icon-shadow {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+@media (max-width: 600px) {
+  .manual-bench-sidebar {
+    width: 56px;
+    max-height: 64vh;
+  }
+
+  .bench-player-name {
+    font-size: 8px;
+    max-width: 48px;
+  }
 }
 </style>
